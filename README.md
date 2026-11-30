@@ -7,7 +7,7 @@
 **Un jeu de bluff et de déduction, à jouer entre amis directement dans le navigateur.**<br>
 Les Civils ont le même personnage, l'Undercover un personnage proche… décris sans nommer, puis votez ! (3 à 20 joueurs)
 
-[▶️ **Jouer à Undercover**](https://frenchguyy.github.io/Undercovers/)
+[▶️ **Jouer à Undercover**](https://noxryn-studio.github.io/Undercovers/)
 
 </div>
 

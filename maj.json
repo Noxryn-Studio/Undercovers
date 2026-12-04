@@ -6,11 +6,6 @@
    "s": "Prévu"
   },
   {
-   "t": "Défis du tour",
-   "d": "Une règle au hasard à chaque manche, par exemple parler en 3 mots.",
-   "s": "Prévu"
-  },
-  {
    "t": "Nouvelles catégories",
    "d": "Séries, Disney, sport et plus encore.",
    "s": "Idée"
@@ -22,6 +17,10 @@
   }
  ],
  "news": [
+  {
+   "v": "2.27",
+   "d": "Défis du tour : en option, une règle au hasard pour la manche, comme « 3 mots maximum » ou « ton indice doit être une question ». Même défi pour tout le monde, en ligne comme en code hors ligne."
+  },
   {
    "v": "2.26",
    "d": "Les noms des catégories sont un peu plus petits et tiennent maintenant dans leur tuile, même Personnalités."

@@ -217,6 +217,7 @@ body[data-theme="0"] .bgl.t0,body[data-theme="1"] .bgl.t1{opacity:1}
 .reveal.lock>*{filter:none;opacity:0}
 
 /* v2 : ordre de parole, vote, scores */
+.dfi{position:relative;text-align:left;border-radius:16px;padding:14px 16px;margin:4px 0 14px;background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(236,72,153,.18));border:1px solid rgba(251,191,36,.6);animation:pop .45s .15s cubic-bezier(.2,.9,.3,1.1) backwards}.dfi .tag{color:#fcd34d}.dfi p{margin:6px 0 0;font-weight:800;font-size:1.02rem;line-height:1.35}.dfi .dfc{margin-top:10px;padding:7px 12px;width:auto;font-size:.8rem}
 .ord{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .oc{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);font-weight:700;font-size:.9rem}
 .oc::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pc)}
@@ -308,6 +309,7 @@ button:focus-visible,.nm:focus-visible{outline:2px solid #fff;outline-offset:3px
 .lb .rk{width:30px;text-align:center;font-size:1.15rem;flex:none}
 .lb .lbn{flex:1;font-weight:700}
 .seg button.off{opacity:.45}
+.seg.s3{grid-template-columns:repeat(3,1fr)}
 .seg.s4{grid-template-columns:repeat(4,1fr)}
 .seg.s5{grid-template-columns:repeat(5,1fr)}
 .seg.s5 button{padding:11px 2px;font-size:.85rem}
@@ -435,8 +437,13 @@ function saveNames(){try{localStorage.setItem("traitre_names",JSON.stringify(NAM
 
 /* son et vibrations */
 var SOUND=true;try{SOUND=localStorage.getItem("traitre_snd")!=="0";}catch(e){}
-var VER="2.26",VIBON=true,AWAKE=true,TMS=60,REC=true;
-try{VIBON=localStorage.getItem("und_vib")!=="0";AWAKE=localStorage.getItem("und_awk")!=="0";REC=localStorage.getItem("und_rec")!=="0";var tt=parseInt(localStorage.getItem("und_tmr"),10);if(tt===0||tt===30||tt===60||tt===90||tt===120){TMS=tt;}}catch(e){}
+var VER="2.27",VIBON=true,AWAKE=true,TMS=60,REC=true,DFM=1;
+try{VIBON=localStorage.getItem("und_vib")!=="0";AWAKE=localStorage.getItem("und_awk")!=="0";REC=localStorage.getItem("und_rec")!=="0";var tt=parseInt(localStorage.getItem("und_tmr"),10);if(tt===0||tt===30||tt===60||tt===90||tt===120){TMS=tt;}var dm=localStorage.getItem("und_dfi");if(dm==="0"||dm==="1"||dm==="2"){DFM=+dm;}}catch(e){}
+var DEFIS=["3 mots maximum pour ton indice.", "Un seul mot, pas plus.", "Interdit de dire « il », « elle » ou « personnage ».", "Ton indice commence par la dernière lettre de l’indice précédent.", "Ton indice doit contenir une couleur.", "Ton indice doit contenir un chiffre ou un nombre.", "Aucun nom propre : ni lieu, ni personne.", "Ton indice doit être une question.", "Compare ton personnage à un aliment.", "Compare ton personnage à un animal.", "Décris ton personnage avec un objet du quotidien.", "Donne un défaut de ton personnage.", "Dis ce que ton personnage ferait un lundi matin.", "On parle dans le sens inverse de l’ordre affiché.", "Le dernier à parler choisit qui commence le vote.", "Deux tours de parole avant le vote.", "Chacun doit réagir à l’indice du joueur précédent.", "Chacun justifie son vote en un seul mot.", "Avant de voter, chacun désigne le joueur qu’il trouve le plus innocent.", "Pas de débat : on vote juste après le dernier indice."],DFN=["Désactivés","Parfois","Toujours"];
+/* défis du tour : m 0 = jamais, 1 = 1 manche sur 3, 2 = toujours ; renvoie un index ou -1 */
+function dfPick(m,R,no){R=R||Math.random;if(!m||(m===1&&R()>=1/3)){return -1;}var i=Math.floor(R()*DEFIS.length);if(i===no){i=(i+1)%DEFIS.length;}return i;}
+function dfCard(i,chg){if(!(i>=0&&i<DEFIS.length)){return "";}return '<div class="dfi"><div class="tag">🎲 Défi du tour</div><p>'+DEFIS[i]+'</p>'+(chg?'<button class="sec dfc" id="dfc" type="button">Changer de défi</button>':'')+'</div>';}
+function dfSeg(cur,attr){return '<div class="label">Défis du tour</div><div class="seg s3 df">'+DFN.map(function(n,i){return '<button type="button" class="'+(cur===i?'on':'')+'" '+attr+'="'+i+'">'+n+'</button>';}).join('')+'</div><div class="rule">'+(cur===0?'Aucune règle en plus.':(cur===1?'Une règle au hasard environ une manche sur trois.':'Une règle au hasard à chaque manche.'))+'</div>';}
 function fm(t){return Math.floor(t/60)+":"+(t%60<10?"0":"")+(t%60);}
 var AC=null,picking=false;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}if(AC&&AC.state==="suspended"){try{AC.resume();}catch(e){}}return AC;}
@@ -542,12 +549,14 @@ function fillPlayers(){
   var mwOk=N>=5,mwOn=MW&&mwOk;
   h+='<div class="rule">'+(N-1-(mwOn?1:0))+' Civils ont le même personnage, 1 Undercover en a un autre'+(mwOn?', et 1 Mr White n’a aucun personnage.':'.')+'</div>';
   h+='<div class="label">Mr White</div><div class="seg mw"><button type="button" class="'+(!mwOn?'on':'')+'" data-mw="0">Non</button><button type="button" class="'+(mwOn?'on':'')+(mwOk?'':' off')+'" data-mw="1">Oui</button></div><div class="rule">'+(mwOk?(mwOn?'Il doit bluffer sans personnage. S’il est désigné, il a une dernière chance de deviner celui des Civils. Le vote se fait par éliminations.':'Option : un joueur n’a aucun personnage et doit bluffer.'):'Mr White se joue à partir de 5 joueurs.')+'</div>';
+  h+=dfSeg(DFM,'data-df');
   if(!MP){if(!mwOn){h+='<div class="label">Vote</div><div class="seg el"><button type="button" class="'+(!ELIM?'on':'')+'" data-e="0">Un seul tour</button><button type="button" class="'+(ELIM?'on':'')+'" data-e="1">Éliminations</button></div><div class="rule">'+(ELIM?'Si le groupe se trompe, le joueur désigné est éliminé et la partie continue jusqu’à ce qu’il reste 2 joueurs.':'Un seul vote décide de la partie.')+'</div>';}h+='<div class="label">Minuteur de débat</div><div class="seg s5 tm">'+[[30,'30 s'],[60,'60 s'],[90,'90 s'],[120,'2 min'],[0,'Aucun']].map(function(o){return '<button type="button" class="'+(TMS===o[0]?'on':'')+'" data-tm="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';
   h+='<div class="label">Pseudos (facultatif)</div><div class="names">';
   for(var k=0;k<N;k++){h+='<input class="nm" type="text" maxlength="14" autocomplete="off" data-i="'+k+'" placeholder="Joueur '+(k+1)+'" value="'+esc(NAMES[k]||"")+'">';}
   h+='</div>';}
   box.innerHTML=h;
   function setN(v){if(v!==N){N=v;bag=[];lastT=-1;SC=Z();}saveCfg();fillPlayers();}
+  each(box.querySelectorAll(".df button"),function(b){b.onclick=function(){DFM=+b.getAttribute("data-df");sv("und_dfi",String(DFM));fillPlayers();};});
   each(box.querySelectorAll(".tm button"),function(b){b.onclick=function(){TMS=+b.getAttribute("data-tm");sv("und_tmr",String(TMS));fillPlayers();};});
   each(box.querySelectorAll(".mw button"),function(b){b.onclick=function(){var on=b.getAttribute("data-mw")==="1";if(on&&N<5){vib(40);return;}MW=on;saveCfg();fillPlayers();};});
   each(box.querySelectorAll(".el button"),function(b){b.onclick=function(){ELIM=b.getAttribute("data-e")==="1";saveCfg();fillPlayers();};});
@@ -586,6 +595,7 @@ function launch(){
   lt=setTimeout(start,1000);
 }
 
+var lastDf=-1;
 function start(){
   var idx;
   var L=pairs();var all=[];L.forEach(function(p,k){if(level(p)===mode){all.push(k);}});
@@ -598,7 +608,8 @@ function start(){
   if(!bag.length){bag=[];for(var q=0;q<N;q++){bag.push(q);}shuffle(bag);if(bag[bag.length-1]===lastT){bag.reverse();}}
   var traitor=bag.pop();lastT=traitor;
   var w=-1;if(MW&&N>=5){do{w=Math.floor(Math.random()*N);}while(w===traitor);}
-  game={civil:pair[0],traitor:pair[1],t:traitor,w:w,i:0,out:[]};
+  var df=dfPick(DFM,null,lastDf);if(df>=0){lastDf=df;}
+  game={civil:pair[0],traitor:pair[1],t:traitor,w:w,i:0,out:[],df:df};
   cover();
 }
 
@@ -622,9 +633,10 @@ function ready(f){
   var al=alive(),first=(f===undefined||al.indexOf(f)<0)?al[Math.floor(Math.random()*al.length)]:f,ord='',k,c=0,q,nx=game.out.length>0;
   game.first=first;
   for(k=0;k<N;k++){q=(first+k)%N;if(game.out.indexOf(q)>=0){continue;}c++;ord+='<span class="oc" style="--pc:'+PCOL[q%12]+'">'+c+' · '+nm(q)+'</span>';}
-  show(chip()+(nx?'<div class="tag" style="margin-bottom:6px">Manche '+(game.out.length+1)+' · '+al.length+' joueurs en jeu</div>':'')+'<h1>Que le bluff '+(nx?'continue':'commence')+'</h1><div class="sub">À tour de rôle, dites un mot ou une courte phrase sur votre personnage, sans le nommer.</div><div class="reveal"><div class="tag">Ordre de parole</div><div class="ord">'+ord+'</div></div><button id="vote" type="button">Passer au vote</button>'+(TMS>0?'<button class="sec" id="tm" type="button">Minuteur de débat · '+TMS+' s</button>':'')+'<button class="sec" id="end" type="button">Révéler sans voter</button>');
+  show(chip()+(nx?'<div class="tag" style="margin-bottom:6px">Manche '+(game.out.length+1)+' · '+al.length+' joueurs en jeu</div>':'')+'<h1>Que le bluff '+(nx?'continue':'commence')+'</h1><div class="sub">À tour de rôle, dites un mot ou une courte phrase sur votre personnage, sans le nommer.</div>'+dfCard(game.df,true)+'<div class="reveal"><div class="tag">Ordre de parole</div><div class="ord">'+ord+'</div></div><button id="vote" type="button">Passer au vote</button>'+(TMS>0?'<button class="sec" id="tm" type="button">Minuteur de débat · '+TMS+' s</button>':'')+'<button class="sec" id="end" type="button">Révéler sans voter</button>');
   document.getElementById("vote").onclick=vote;
   document.getElementById("end").onclick=solution;
+  var dc=document.getElementById("dfc");if(dc){dc.onclick=function(){var n=Math.floor(Math.random()*(DEFIS.length-1));if(n>=game.df){n++;}game.df=n;lastDf=n;sfx("ok");vib(10);clearInterval(tmr);ready(game.first);};}
   if(TMS>0){document.getElementById("tm").onclick=function(){
     var b=this,t=TMS;clearInterval(tmr);sfx("ok");b.textContent="Débat · "+fm(t);
     tmr=setInterval(function(){
@@ -723,7 +735,8 @@ function deal(g){
   if(R()<0.5){p.reverse();}
   var t=Math.floor(R()*g.n),f=Math.floor(R()*g.n),w=-1;
   if(g.mw&&g.n>=5){w=Math.floor(R()*(g.n-1));if(w>=t){w++;}}
-  return {civil:p[0],traitor:p[1],t:t,first:f,w:w};
+  var dm=g.sd>>10,df=dfPick(dm===3?0:dm,rng(g.sd+7919));
+  return {civil:p[0],traitor:p[1],t:t,first:f,w:w,df:df};
 }
 function okPairs(g){THEME=g.th;return pairs(g.th,g.sb).some(function(p){return level(p)===g.lv;});}
 function mpSet(g){MPG=g;THEME=g.th;SUB=g.sb;mode=g.lv;N=g.n;setTheme(g.th);}
@@ -734,10 +747,10 @@ function mdSet(){
   });
 }
 function host(){
-  mpSet({th:THEME,lv:mode,n:N,mw:MW&&N>=5,sb:SUB,sd:Math.floor(Math.random()*4096)});
+  mpSet({th:THEME,lv:mode,n:N,mw:MW&&N>=5,sb:SUB,sd:(DFM<<10)|Math.floor(Math.random()*1024)});
   MPG.code=enc(MPG.th,MPG.lv,MPG.n,MPG.mw,MPG.sb,MPG.sd);
   hm(true);sfx("ok");vib(15);
-  show(chip()+'<h2>Partie créée</h2><div class="sub">Les autres appuient sur « Rejoindre une partie » dans le menu et tapent ce code.</div><div class="reveal"><div class="tag">Code de la partie</div><div class="big code">'+MPG.code.split("").join(" ")+'</div></div>'+(MPG.mw?'<div class="rule">Mr White est activé dans cette partie.</div>':'')+(DRAFT?'<div class="rule warn">⚠ Brouillon admin actif : les autres joueurs n’ont pas tes modifications.</div>':'')+'<button id="go" type="button">Choisir mon numéro</button><button class="sec" id="shc" type="button">Partager le code</button>');
+  show(chip()+'<h2>Partie créée</h2><div class="sub">Les autres appuient sur « Rejoindre une partie » dans le menu et tapent ce code.</div><div class="reveal"><div class="tag">Code de la partie</div><div class="big code">'+MPG.code.split("").join(" ")+'</div></div>'+(MPG.mw?'<div class="rule">Mr White est activé dans cette partie.</div>':'')+((MPG.sd>>10)===1||(MPG.sd>>10)===2?'<div class="rule">Défis du tour : '+DFN[MPG.sd>>10].toLowerCase()+'. Le défi s’affiche avec ton personnage.</div>':'')+(DRAFT?'<div class="rule warn">⚠ Brouillon admin actif : les autres joueurs n’ont pas tes modifications.</div>':'')+'<button id="go" type="button">Choisir mon numéro</button><button class="sec" id="shc" type="button">Partager le code</button>');
   document.getElementById("go").onclick=seats;
   document.getElementById("shc").onclick=function(){
     var b=this,t="Rejoins ma partie d’Undercover : ouvre le jeu, touche « Rejoindre un code hors ligne » et entre le code "+MPG.code+".",u=location.href.split("#")[0];
@@ -775,7 +788,7 @@ function mpCover(s){
 function mpReveal(s){
   var d=deal(MPG),ch=(s===d.t)?d.traitor:d.civil,isW=(s===d.w);
   sfx("ok");vib(12);
-  show(chip()+'<div class="sub" style="margin-bottom:0"><b style="color:'+PCOL[s%12]+'">Joueur '+(s+1)+'</b>, ton personnage :</div><div class="reveal flip"><div class="big">'+(isW?'Mr White':ch)+'</div><p class="work">'+(isW?'Tu n’as pas de personnage. Écoute les autres et bluffe pour ne pas te faire repérer.':WORK[ch])+'</p>'+(isW?'':dsc(ch))+'</div><div class="sub">Premier à parler : <b>Joueur '+(d.first+1)+'</b></div><button id="hide" type="button">Cacher</button>');
+  show(chip()+'<div class="sub" style="margin-bottom:0"><b style="color:'+PCOL[s%12]+'">Joueur '+(s+1)+'</b>, ton personnage :</div><div class="reveal flip"><div class="big">'+(isW?'Mr White':ch)+'</div><p class="work">'+(isW?'Tu n’as pas de personnage. Écoute les autres et bluffe pour ne pas te faire repérer.':WORK[ch])+'</p>'+(isW?'':dsc(ch))+'</div><div class="sub">Premier à parler : <b>Joueur '+(d.first+1)+'</b></div>'+dfCard(d.df)+'<button id="hide" type="button">Cacher</button>');
   document.getElementById("hide").onclick=function(){mpCover(s);};
 }
 function mpSol(){
@@ -1005,7 +1018,7 @@ function settings(){
     go();
   };
 }
-var MAJ={"soon": [{"t": "Vote par éliminations en ligne", "d": "Comme en 1 téléphone : on continue la manche jusqu'à démasquer l'infiltré.", "s": "Prévu"}, {"t": "Défis du tour", "d": "Une règle au hasard à chaque manche, par exemple parler en 3 mots.", "s": "Prévu"}, {"t": "Nouvelles catégories", "d": "Séries, Disney, sport et plus encore.", "s": "Idée"}, {"t": "Ambiance sonore", "d": "Une musique de fond légère, avec un bouton pour la couper.", "s": "Idée"}], "news": [{"v": "2.7", "d": "Nouvelles couleurs pour les catégories : plus riches et plus harmonieuses."}, {"v": "2.6", "d": "Couleurs personnalisables : rouge et noir (logo), bleu nuit, émeraude, violet, or, ou tes propres couleurs."}, {"v": "2.5", "d": "Catégorie Animaux (terrestres, marins, aériens ou les 3) et catégorie Jeux vidéo remplie."}, {"v": "2.4", "d": "Nouvelle catégorie Histoire : 40 duos de personnages historiques."}, {"v": "2.2", "d": "Minuteur de débat choisi par l'hôte, avec compte à rebours partagé en ligne."}, {"v": "2.1", "d": "Écran Réglages : son, vibrations, écran allumé, effacement des données."}, {"v": "2.0", "d": "Mr White, classement de la soirée, avatars mémorisés, logo de l'application."}, {"v": "1.5", "d": "Vote par éliminations, règles du jeu, partage du code, relais d'hôte en ligne."}, {"v": "1.0", "d": "Mode en ligne avec tchat et émotes, code hors ligne, mode admin, application installable."}]};
+var MAJ={"soon": [{"t": "Vote par éliminations en ligne", "d": "Comme en 1 téléphone : on continue la manche jusqu'à démasquer l'infiltré.", "s": "Prévu"}, {"t": "Nouvelles catégories", "d": "Séries, Disney, sport et plus encore.", "s": "Idée"}, {"t": "Ambiance sonore", "d": "Une musique de fond légère, avec un bouton pour la couper.", "s": "Idée"}], "news": [{"v": "2.7", "d": "Nouvelles couleurs pour les catégories : plus riches et plus harmonieuses."}, {"v": "2.6", "d": "Couleurs personnalisables : rouge et noir (logo), bleu nuit, émeraude, violet, or, ou tes propres couleurs."}, {"v": "2.5", "d": "Catégorie Animaux (terrestres, marins, aériens ou les 3) et catégorie Jeux vidéo remplie."}, {"v": "2.4", "d": "Nouvelle catégorie Histoire : 40 duos de personnages historiques."}, {"v": "2.2", "d": "Minuteur de débat choisi par l'hôte, avec compte à rebours partagé en ligne."}, {"v": "2.1", "d": "Écran Réglages : son, vibrations, écran allumé, effacement des données."}, {"v": "2.0", "d": "Mr White, classement de la soirée, avatars mémorisés, logo de l'application."}, {"v": "1.5", "d": "Vote par éliminations, règles du jeu, partage du code, relais d'hôte en ligne."}, {"v": "1.0", "d": "Mode en ligne avec tchat et émotes, code hors ligne, mode admin, application installable."}]};
 function validMaj(d){return !!(d&&Array.isArray(d.soon)&&Array.isArray(d.news));}
 function maj(tab){
   hm(true);setTheme(null);tab=tab||"soon";
@@ -1020,7 +1033,7 @@ function maj(tab){
 (function(){if(window.fetch){fetch("maj.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(validMaj(d)){MAJ=d;}}).catch(function(){});}})();
 function rules(){
   hm(true);
-  show('<div class="topbar"><button class="back" id="back" type="button">‹ Retour</button><div class="chip">Règles</div></div><h2>Comment jouer ?</h2><ol class="rl"><li>Chaque joueur découvre <b>en secret</b> un personnage. Les <b>Civils</b> ont tous le même. <b>L’Undercover</b> en a un autre, proche, et il ne sait pas qu’il est l’Undercover.</li><li>À tour de rôle, chacun dit <b>un mot ou une courte phrase</b> sur son personnage, sans jamais le nommer.</li><li>On discute, puis on <b>vote</b> pour désigner l’Undercover.</li><li>Les Civils gagnent s’ils le démasquent. Sinon le joueur désigné est éliminé (mode éliminations) et on recommence, jusqu’à ce qu’il reste 2 joueurs : l’Undercover gagne.</li></ol><div class="label">Trois façons de jouer</div><div class="rule"><b>1 téléphone</b> : on se passe l’écran. <b>En ligne</b> : un salon, chacun sur son téléphone, avec tchat et émotes. <b>Code hors ligne</b> : chacun son téléphone, sans internet, avec un code de partie.</div><div class="label">Astuce</div><div class="rule">Sois assez précis pour que les tiens te reconnaissent, mais assez vague pour ne pas t’exposer.</div>');
+  show('<div class="topbar"><button class="back" id="back" type="button">‹ Retour</button><div class="chip">Règles</div></div><h2>Comment jouer ?</h2><ol class="rl"><li>Chaque joueur découvre <b>en secret</b> un personnage. Les <b>Civils</b> ont tous le même. <b>L’Undercover</b> en a un autre, proche, et il ne sait pas qu’il est l’Undercover.</li><li>À tour de rôle, chacun dit <b>un mot ou une courte phrase</b> sur son personnage, sans jamais le nommer.</li><li>On discute, puis on <b>vote</b> pour désigner l’Undercover.</li><li>Les Civils gagnent s’ils le démasquent. Sinon le joueur désigné est éliminé (mode éliminations) et on recommence, jusqu’à ce qu’il reste 2 joueurs : l’Undercover gagne.</li></ol><div class="label">Trois façons de jouer</div><div class="rule"><b>1 téléphone</b> : on se passe l’écran. <b>En ligne</b> : un salon, chacun sur son téléphone, avec tchat et émotes. <b>Code hors ligne</b> : chacun son téléphone, sans internet, avec un code de partie.</div><div class="label">Défis du tour</div><div class="rule">Option à choisir avant la partie : une règle en plus tirée au hasard, comme « 3 mots maximum » ou « ton indice doit être une question ». Tout le monde a le même défi. Pas de sanction automatique : c’est la table qui juge.</div><div class="label">Astuce</div><div class="rule">Sois assez précis pour que les tiens te reconnaissent, mais assez vague pour ne pas t’exposer.</div>');
   document.getElementById("back").onclick=function(){goTo(menu);};
 }
 /* démarrage */
@@ -1117,7 +1130,7 @@ async function createRoom(){
     let c="";for(let k=0;k<4;k++){c+=L[rnd(L.length)];}
     const r=ref(db,"rooms/"+c);
     if((await get(r)).exists()){continue;}
-    await set(r,{host:uid,status:"lobby",theme:Math.max(0,DATA.t.findIndex(a=>a.length>0)),level:1,round:0,createdAt:serverTimestamp(),players:{[uid]:{name,av:AV[myAv],t:Date.now()}},mw:false,sub:3,tm:60});
+    await set(r,{host:uid,status:"lobby",theme:Math.max(0,DATA.t.findIndex(a=>a.length>0)),level:1,round:0,createdAt:serverTimestamp(),players:{[uid]:{name,av:AV[myAv],t:Date.now()}},mw:false,sub:3,tm:60,df:DFM});
     enter(c);return;
   }
   err("Impossible de créer un salon, réessaie.");
@@ -1194,9 +1207,10 @@ function lobby(){
     if(room.theme===4){h+=`<div class="label">Type d’animaux</div><div class="seg s4 sbt">`+SUBN.map((n,i)=>`<button type="button" data-a="sub" data-v="${i}" class="${(room.sub==null?3:room.sub)===i?'on':''}">${n}</button>`).join("")+`</div>`;}
     h+=`<div class="label">Mr White</div><div class="seg"><button type="button" data-a="mw" data-v="0" class="${!room.mw?'on':''}">Non</button><button type="button" data-a="mw" data-v="1" class="${room.mw?'on':''}">Oui</button></div><div class="rule">${room.mw?(list.length>=5?'Un joueur n’aura aucun personnage et devra bluffer.':'Mr White : il faut 5 joueurs, sinon il est ignoré.'):'Option : un joueur sans personnage qui doit bluffer (à partir de 5 joueurs).'}</div>`;
     h+=`<div class="label">Minuteur de débat</div><div class="seg s5">`+[[30,"30 s"],[60,"60 s"],[90,"90 s"],[120,"2 min"],[0,"Aucun"]].map(o=>`<button type="button" data-a="tm" data-v="${o[0]}" class="${(room.tm==null?60:room.tm)===o[0]?'on':''}">${o[1]}</button>`).join("")+`</div>`;
+    h+=dfSeg(room.df==null?1:room.df,'data-a="df" data-v');
     h+=`<button data-a="start" style="margin-top:18px">Lancer la partie</button>`;
   }else{
-    h+=`<div class="sub" style="margin-top:16px">${TH[room.theme]}${room.theme===4?' · '+SUBN[room.sub==null?3:room.sub]:''} · ${LEVELS[room.level].n}${room.mw?' · Mr White':''}. En attente de l’hôte…</div>`;
+    h+=`<div class="sub" style="margin-top:16px">${TH[room.theme]}${room.theme===4?' · '+SUBN[room.sub==null?3:room.sub]:''} · ${LEVELS[room.level].n}${room.mw?' · Mr White':''}${room.df?' · Défis':''}. En attente de l’hôte…</div>`;
   }
   h+=`<div class="rule warn" id="err" role="alert"></div><button class="sec" data-a="quit">${host?'Fermer le salon':'Quitter'}</button>`;
   show(h,"lobby");
@@ -1221,7 +1235,7 @@ async function startRound(){
   list.forEach(i=>{if(i===w){u[`roles/${code}/${i}`]={r:rd,ch:"",work:"",w:1};return;}const ch=i===t?p[1]:p[0];u[`roles/${code}/${i}`]={r:rd,ch,work:WORK[ch]||""};});
   u[`hostdata/${code}`]={r:rd,civil:p[0],civilWork:WORK[p[0]]||"",tr:p[1],trWork:WORK[p[1]]||"",trId:t,wId:w};
   const b=`rooms/${code}/`;
-  u[b+"status"]="play";u[b+"round"]=rd;u[b+"order"]=shuf(list);u[b+"votes"]=null;u[b+"solution"]=null;u[b+"guess"]=null;u[b+"tEnd"]=null;u[b+"rw"]=rw;u[b+"lastT"]=t;
+  u[b+"status"]="play";u[b+"round"]=rd;u[b+"order"]=shuf(list);u[b+"votes"]=null;u[b+"solution"]=null;u[b+"guess"]=null;u[b+"tEnd"]=null;u[b+"rw"]=rw;u[b+"lastT"]=t;u[b+"dfi"]=dfPick(room.df==null?1:room.df,null,room.dfi);
   u[b+"recent"]=(room.recent||[]).concat([WORK[p[0]]||"",WORK[p[1]]||""]).slice(-6);
   Object.keys(room.chat||{}).sort().slice(0,-40).forEach(k=>{u[b+"chat/"+k]=null;});
   await update(ref(db),u);
@@ -1247,7 +1261,7 @@ function play(){
   else{h+=`<div class="tag">Caché</div><div class="big">• • •</div>`;}
   h+=`</div><button data-a="tog">${shown?'Cacher':'Voir mon personnage'}</button>
 <div class="label">Ordre de parole</div>`+ord.map((i,k)=>`<div class="ol"><span class="tag">${k+1}</span>${nm(i)}</div>`).join("");
-  h+=`<div class="sub" style="margin-top:14px">À tour de rôle, dites un mot ou une courte phrase sur votre personnage, sans le nommer.</div>`;
+  h+=`<div class="sub" style="margin-top:14px">À tour de rôle, dites un mot ou une courte phrase sur votre personnage, sans le nommer.</div>`+dfCard(room.dfi);
   const tm=room.tm==null?60:room.tm;
   if(tm>0){h+=`<div class="label">Minuteur de débat</div>`+(room.tEnd?`<div class="tmv" id="tmv" role="timer"></div>`:(host?`<button class="sec" data-a="tgo">Lancer le minuteur · ${fmt(tm)}</button>`:`<div class="sub">L’hôte peut lancer le minuteur (${fmt(tm)}).</div>`));}
   h+=host?`<button data-a="tovote">Passer au vote</button>`:`<div class="sub">L’hôte lance le vote.</div>`;
@@ -1631,6 +1645,7 @@ async function act(a,b){
   else if(a==="gn"&&host){await judgeGuess(false);}
   else if(a==="sub"&&host){await update(ref(db,"rooms/"+code),{sub:+b.dataset.v});}
   else if(a==="tm"&&host){await update(ref(db,"rooms/"+code),{tm:+b.dataset.v});}
+  else if(a==="df"&&host){await update(ref(db,"rooms/"+code),{df:+b.dataset.v});}
   else if(a==="tgo"&&host){await update(ref(db,"rooms/"+code),{tEnd:srvNow()+(room.tm==null?60:room.tm)*1000});}
   else if(a==="mw"&&host){await update(ref(db,"rooms/"+code),{mw:b.dataset.v==="1"});}
   else if(a==="av"){

@@ -23,6 +23,10 @@
  ],
  "news": [
   {
+   "v": "2.26",
+   "d": "Les noms des catégories sont un peu plus petits et tiennent maintenant dans leur tuile, même Personnalités."
+  },
+  {
    "v": "2.25",
    "d": "La catégorie Histoire devient Personnalités : 100 duos avec des sportifs, des artistes, des acteurs et des YouTubeurs, sans aucun doublon."
   },
